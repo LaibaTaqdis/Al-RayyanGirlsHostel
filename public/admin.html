@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hostel office — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+<style>
+  .admin-wrap { max-width: 900px; margin: 0 auto; padding: 48px 24px 80px; }
+  .login-card {
+    max-width: 380px; margin: 80px auto; padding: 32px;
+    border: 1px solid var(--line); border-radius: 12px; background: #fff;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  table { width: 100%; border-collapse: collapse; margin-top: 24px; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--brass); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  select.status { padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); }
+  .room-admin-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .room-admin-row span:first-child { flex: 1; }
+  .room-admin-row input { width: 70px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a href="/" class="brand">Al Rayyan<span>Hostel Office</span></a>
+    <a href="https://wa.me/923125303149" target="_blank" rel="noopener" style="margin-left:auto;font-size:0.85rem;color:#25D366;text-decoration:none;font-weight:600;">WhatsApp: 0312-5303149</a>
+  </div>
+</header>
+
+<div id="login-view" class="login-card">
+  <h2 style="font-size:1.3rem;">Office login</h2>
+  <label for="pw">Admin password</label>
+  <input type="password" id="pw" placeholder="Enter password" />
+  <button class="btn btn-primary" id="login-btn">Log in</button>
+  <p id="login-error" style="color:#a3312a; font-size:0.85rem;"></p>
+</div>
+
+<div id="admin-view" class="admin-wrap hidden">
+  <h1 style="font-size:1.6rem;">Hostel office dashboard</h1>
+
+  <section>
+    <h2 style="font-size:1.1rem; margin-top:32px;">Room seats</h2>
+    <div id="room-admin"></div>
+  </section>
+
+  <section>
+    <h2 style="font-size:1.1rem; margin-top:40px;">Booking inquiries</h2>
+    <table id="inquiries-table">
+      <thead>
+        <tr><th>Received</th><th>Name</th><th>Phone</th><th>Room</th><th>Note</th><th>Status</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</div>
+
+<script>
+let ADMIN_PASSWORD = "";
+
+document.getElementById("login-btn").addEventListener("click", async () => {
+  const pw = document.getElementById("pw").value;
+  const res = await fetch("/api/admin/inquiries", { headers: { "x-admin-password": pw } });
+  if (!res.ok) {
+    document.getElementById("login-error").textContent = "Wrong password.";
+    return;
+  }
+  ADMIN_PASSWORD = pw;
+  document.getElementById("login-view").classList.add("hidden");
+  document.getElementById("admin-view").classList.remove("hidden");
+  loadEverything();
+});
+
+async function loadEverything() {
+  await loadRoomsAdmin();
+  await loadInquiries();
+}
+
+async function loadRoomsAdmin() {
+  const res = await fetch("/api/rooms");
+  const rooms = await res.json();
+  const wrap = document.getElementById("room-admin");
+  wrap.innerHTML = "";
+  rooms.forEach((room) => {
+    const row = document.createElement("div");
+    row.className = "room-admin-row";
+    row.innerHTML = `
+      <span>${room.name} (capacity ${room.capacity})</span>
+      <label style="font-size:0.8rem;">Seats left</label>
+      <input type="number" min="0" max="${room.capacity}" value="${room.seatsLeft}" data-room="${room.id}" />
+    `;
+    row.querySelector("input").addEventListener("change", async (e) => {
+      await fetch(`/api/admin/rooms/${room.id}/seats`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-admin-password": ADMIN_PASSWORD },
+        body: JSON.stringify({ seatsLeft: e.target.value })
+      });
+    });
+    wrap.appendChild(row);
+  });
+}
+
+async function loadInquiries() {
+  const res = await fetch("/api/admin/inquiries", { headers: { "x-admin-password": ADMIN_PASSWORD } });
+  const inquiries = await res.json();
+  const tbody = document.querySelector("#inquiries-table tbody");
+  tbody.innerHTML = "";
+  inquiries.forEach((inq) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${new Date(inq.createdAt).toLocaleString()}</td>
+      <td>${inq.name}</td>
+      <td>${inq.phone}</td>
+      <td>${inq.roomName}</td>
+      <td>${inq.message || "—"}</td>
+      <td>
+        <select class="status" data-id="${inq.id}">
+          <option value="new" ${inq.status === "new" ? "selected" : ""}>New</option>
+          <option value="contacted" ${inq.status === "contacted" ? "selected" : ""}>Contacted</option>
+          <option value="confirmed" ${inq.status === "confirmed" ? "selected" : ""}>Confirmed</option>
+        </select>
+      </td>
+    `;
+    tr.querySelector("select").addEventListener("change", async (e) => {
+      await fetch(`/api/admin/inquiries/${inq.id}/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-admin-password": ADMIN_PASSWORD },
+        body: JSON.stringify({ status: e.target.value })
+      });
+    });
+    tbody.appendChild(tr);
+  });
+}
+</script>
+</body>
+</html>

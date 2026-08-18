@@ -1,0 +1,13 @@
+{
+  "name": "al-rayyan-hostel-website",
+  "version": "1.0.0",
+  "description": "Website with backend for Al Rayyan Girls Hostel, Westridge Campus",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "rooms": [
+    {
+      "id": "shared-4",
+      "name": "Shared Room (4 Seater)",
+      "price": 12000,
+      "capacity": 4,
+      "seatsLeft": 2,
+      "features": ["Bunk beds", "Shared washroom", "Common study table", "Wi-Fi"]
+    },
+    {
+      "id": "shared-2",
+      "name": "Shared Room (2 Seater)",
+      "price": 18000,
+      "capacity": 2,
+      "seatsLeft": 1,
+      "features": ["Attached washroom", "Wi-Fi", "Personal wardrobe", "Study desk"]
+    },
+    {
+      "id": "single",
+      "name": "Single Room",
+      "price": 26000,
+      "capacity": 1,
+      "seatsLeft": 3,
+      "features": ["Attached washroom", "AC available", "Wi-Fi", "Full privacy"]
+    }
+  ],
+  "inquiries": []
+}
